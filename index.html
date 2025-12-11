@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>bahan gabut, pusing jurnal</title>
+    <style>
+        /* --- GAYA DASAR --- */
+        body { 
+            font-family: 'Georgia', serif; 
+            background-color: #1a1a2e; 
+            color: #e0e0e0;
+            margin: 0; 
+            padding: 20px; 
+            text-align: center; 
+        }
+
+        h1 { color: #bb86fc; letter-spacing: 2px; }
+        
+        /* --- TOMBOL --- */
+        #buttons-area { margin-bottom: 30px; }
+        button { 
+            background: linear-gradient(45deg, #4a148c, #7b1fa2); 
+            color: white; 
+            padding: 12px 25px; 
+            margin: 8px; 
+            border: 1px solid #aa00ff; 
+            border-radius: 5px; 
+            cursor: pointer; 
+            font-family: sans-serif;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: all 0.3s;
+        }
+        button:hover { background: #7b1fa2; transform: scale(1.05); }
+        button:active { transform: scale(0.95); }
+
+        /* --- LAYOUT MEJA KARTU --- */
+        #hasil-ramalan {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 25px;
+            perspective: 1000px;
+            padding: 20px;
+            min-height: 500px; /* Menjaga layout tidak lompat */
+        }
+
+        /* --- KONTAINER KARTU --- */
+        .card-container {
+            width: 300px; 
+            height: 500px; 
+            position: relative;
+            background: transparent;
+        }
+
+        .card {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 15px 35px rgba(0,0,0,0.6);
+            border-radius: 12px;
+        }
+
+        .card.flipped { transform: rotateY(180deg); }
+        .card.shuffling { animation: shake 0.5s ease-in-out infinite; }
+
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            -webkit-backface-visibility: hidden;
+            backface-visibility: hidden;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        /* --- SISI BELAKANG (PUNGGUNG) --- */
+        .card-back {
+            background: #240046;
+            background-image: repeating-linear-gradient(45deg, #3c096c 0, #3c096c 10px, #240046 10px, #240046 20px);
+            border: 4px solid #ffd700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .card-back::after { content: "☾"; font-size: 8em; color: rgba(255, 215, 0, 0.3); }
+
+        /* --- SISI DEPAN (PENJELASAN DETAIL) --- */
+        .card-front {
+            background-color: #fffaf0; 
+            color: #2d3436;
+            transform: rotateY(180deg);
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Header Kartu */
+        .card-header {
+            background-color: #5d3587;
+            color: white;
+            padding: 15px;
+            text-align: center;
+            border-bottom: 3px solid #ffd700;
+        }
+        .card-header h3 { margin: 0; font-size: 1.4em; }
+        .card-header span { font-size: 0.8em; opacity: 0.9; text-transform: uppercase; }
+
+        /* Body Kartu */
+        .card-body {
+            padding: 20px;
+            overflow-y: auto;
+            flex-grow: 1;
+            text-align: left;
+            line-height: 1.6;
+            font-size: 0.95em;
+        }
+
+        /* Styling Teks */
+        .section-title {
+            font-weight: bold;
+            color: #5d3587;
+            border-bottom: 1px solid #ccc;
+            margin-top: 15px;
+            margin-bottom: 8px;
+            display: block;
+            font-family: sans-serif;
+            font-size: 0.85em;
+            text-transform: uppercase;
+        }
+
+        .highlight-text {
+            background-color: #e0f7fa;
+            padding: 2px 5px;
+            border-radius: 3px;
+            color: #006064;
+        }
+
+        .synthesis-box {
+            margin-top: 20px;
+            padding: 10px;
+            background: #f3e5f5;
+            border-left: 4px solid #8e24aa;
+            font-style: italic;
+            font-size: 0.9em;
+        }
+
+        .card-body::-webkit-scrollbar { width: 8px; }
+        .card-body::-webkit-scrollbar-track { background: #f1f1f1; }
+        .card-body::-webkit-scrollbar-thumb { background: #b39ddb; border-radius: 4px; }
+
+        @keyframes shake {
+            0% { transform: translate(1px, 1px) rotate(0deg); }
+            50% { transform: translate(-1px, 2px) rotate(-1deg); }
+            100% { transform: translate(1px, -2px) rotate(-1deg); }
+        }
+    </style>
+</head>
+<body>
+
+    <h1>🔮 Tarot Reading Mendalam</h1>
+    <p>Algoritma "Quantum Randomness" diaktifkan.<br>Tidak ada pola, murni energi chaos.</p>
+    
+    <div id="buttons-area">
+        <button onclick="startReading(1)">Satu Kartu</button>
+        <button onclick="startReading(3)">Tiga Kartu</button>
+        <button onclick="location.reload()" style="background: #333; border-color: #555;">Reset Energi</button>
+    </div>
+    
+    <div id="hasil-ramalan">
+        <p style="margin-top: 50px; opacity: 0.5;">Pikiran kosongkan... Klik tombol di atas.</p>
+    </div>
+
+    <script>
+        // --- DATA TAROT (Pastikan Anda mengisi SEMUA 78 KARTU di sini) ---
+        const TAROT_DECK = {
+            Major_Arcana: [
+                { nama: "The Fool", arti_tegak: "Awal baru, keyakinan buta, petualangan.", arti_terbalik: "Kecerobohan, mengambil risiko konyol.", arti_keduanya: "Potensi Murni." },
+                { nama: "The Magician", arti_tegak: "Manifestasi, kecerdikan, kekuatan.", arti_terbalik: "Manipulasi, bakat terpendam.", arti_keduanya: "Kekuatan Penciptaan." },
+                { nama: "The High Priestess", arti_tegak: "Intuisi, misteri, alam bawah sadar.", arti_terbalik: "Agenda tersembunyi, mengabaikan naluri.", arti_keduanya: "Kebijaksanaan Batin." },
+                { nama: "The Empress", arti_tegak: "Kesuburan, alam, kelimpahan.", arti_terbalik: "Ketergantungan, kreatifitas terhambat.", arti_keduanya: "Ibu Pertiwi." },
+                { nama: "The Emperor", arti_tegak: "Otoritas, struktur, figur ayah.", arti_terbalik: "Dominasi berlebih, kaku, tiran.", arti_keduanya: "Kekuatan Struktur." },
+                // ... TAMBAHKAN KARTU LAINNYA DI SINI ...
+                { nama: "The World", arti_tegak: "Pencapaian, penyelesaian siklus, keutuhan.", arti_terbalik: "Kurang penutupan, jalan buntu.", arti_keduanya: "Kesempurnaan." }
+            ],
+            Minor_Arcana: {
+                 // Contoh 1 suit. Pastikan Anda punya 4 suit x 14 kartu = 56 kartu total
+                 Wands: [
+                    { nama: "Ace of Wands", arti_tegak: "Ide baru, inspirasi.", arti_terbalik: "Kurang energi, ide macet.", arti_keduanya: "Percikan Api." },
+                    { nama: "Two of Wands", arti_tegak: "Perencanaan masa depan.", arti_terbalik: "Takut melangkah.", arti_keduanya: "Dominasi Pribadi." }
+                 ]
+            }
+        };
+
+        // --- TEKNIK PENGACAKAN TINGKAT TINGGI (CRYPTO SECURE) ---
+
+        // 1. Fungsi Angka Acak Kriptografi (Pengganti Math.random)
+        // Ini memastikan browser tidak menggunakan pola waktu/cache.
+        function getCryptoRandom() {
+            const array = new Uint32Array(1);
+            window.crypto.getRandomValues(array);
+            return array[0] / (0xFFFFFFFF + 1);
+        }
+
+        function getFullDeck() {
+            let fullDeck = [...TAROT_DECK.Major_Arcana];
+            if(TAROT_DECK.Minor_Arcana) {
+                for (const suit in TAROT_DECK.Minor_Arcana) {
+                    TAROT_DECK.Minor_Arcana[suit].forEach(card => {
+                        if (card.arti_tegakk) card.arti_tegak = card.arti_tegakk;
+                        if (!card.arti_keduanya) card.arti_keduanya = "Esensi Kartu.";
+                        if (!card.arti_terbalik) card.arti_terbalik = "Energi terbalik/internal.";
+                    });
+                    fullDeck = fullDeck.concat(TAROT_DECK.Minor_Arcana[suit]);
+                }
+            }
+            return fullDeck;
+        }
+
+        // 2. Algoritma Fisher-Yates dengan Crypto Random
+        function secureShuffle(array) {
+            let currentIndex = array.length, randomIndex;
+
+            while (currentIndex != 0) {
+                // Pilih elemen tersisa menggunakan Crypto Random
+                randomIndex = Math.floor(getCryptoRandom() * currentIndex);
+                currentIndex--;
+
+                // Tukar dengan elemen saat ini
+                [array[currentIndex], array[randomIndex]] = [
+                    array[randomIndex], array[currentIndex]];
+            }
+            return array;
+        }
+
+        // 3. Fungsi "Potong Kartu" (The Cut)
+        // Membuang sejumlah kartu acak dari atas deck untuk merusak pola urutan awal
+        function cutDeck(array) {
+            const cutAmount = Math.floor(getCryptoRandom() * 10) + 3; // Buang 3 sampai 13 kartu
+            return array.slice(cutAmount); // Ambil sisa deck
+        }
+
+        async function startReading(count) {
+            const container = document.getElementById('hasil-ramalan');
+            container.innerHTML = ''; 
+
+            // --- ANIMASI LOADING ---
+            // Render kartu tertutup dulu
+            for (let i = 0; i < count; i++) {
+                container.innerHTML += `
+                    <div class="card-container">
+                        <div class="card shuffling" id="card-${i}">
+                            <div class="card-face card-back"></div>
+                            <div class="card-face card-front"></div>
+                        </div>
+                    </div>`;
+            }
+
+            // --- PROSES PENGACAKAN EKSTRIM ---
+            let deck = getFullDeck();
+            
+            // Langkah 1: Kocok deck sebanyak 5 kali putaran ("The Wash")
+            // Ini menjamin posisi index array benar-benar hancur
+            for(let k=0; k<5; k++) {
+                deck = secureShuffle(deck);
+            }
+
+            // Langkah 2: Potong Deck (The Cut)
+            // Ini mencegah kartu index 0 selalu muncul jika data deck sedikit
+            if (deck.length > count + 15) { 
+                deck = cutDeck(deck); 
+            }
+
+            // Langkah 3: Ambil kartu teratas
+            const results = deck.slice(0, count).map(card => {
+                const randomVal = getCryptoRandom(); // Gunakan crypto juga untuk posisi
+                const isReversed = randomVal < 0.45; // 45% kemungkinan terbalik
+                return {
+                    nama: card.nama,
+                    posisi: isReversed ? "Terbalik (Reversed)" : "Tegak (Upright)",
+                    penjelasan: isReversed ? card.arti_terbalik : card.arti_tegak, 
+                    sintesis: card.arti_keduanya,
+                    isReversed: isReversed
+                };
+            });
+
+            // Delay sedikit agar animasi kocok terasa
+            await new Promise(r => setTimeout(r, 1000));
+
+            // Buka Kartu Satu per Satu
+            results.forEach((data, index) => {
+                setTimeout(() => {
+                    revealCardDetailed(index, data);
+                }, index * 500);
+            });
+        }
+
+        function revealCardDetailed(index, data) {
+            const cardEl = document.getElementById(`card-${index}`);
+            if(!cardEl) return;
+            
+            const frontEl = cardEl.querySelector('.card-front');
+            cardEl.classList.remove('shuffling');
+
+            const htmlContent = `
+                <div class="card-header">
+                    <h3>${data.nama}</h3>
+                    <span>${data.posisi}</span>
+                </div>
+                
+                <div class="card-body">
+                    <span class="section-title">🔮 Pesan Semesta</span>
+                    <p>${data.penjelasan}</p>
+                    
+                    <span class="section-title">🔑 Kata Kunci</span>
+                    <p class="highlight-text">
+                        ${data.isReversed ? 'Refleksi, Hambatan, Internal' : 'Aksi, Momentum, Eksternal'}
+                    </p>
+
+                    <span class="section-title">✨ Inti</span>
+                    <div class="synthesis-box">
+                        "${data.sintesis}"
+                    </div>
+                    <br>
+                </div>
+            `;
+
+            frontEl.innerHTML = htmlContent;
+            cardEl.classList.add('flipped');
+        }
+    </script>
+</body>
+</html>
